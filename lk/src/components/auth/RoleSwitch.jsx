@@ -67,9 +67,15 @@ export function rememberRole(role) {
 export default function RoleSwitch({ value, onChange }) {
   if (!isB2B) return null;
 
+  const items = loginItems();
+
   return (
-    <div className="auth__roles" role="tablist" aria-label="Кто вы">
-      {loginItems().map((item) => (
+    <div
+      className={`auth__roles${items.length === 2 ? ' auth__roles--pair' : ''}`}
+      role="tablist"
+      aria-label="Кто вы"
+    >
+      {items.map((item) => (
         <button
           key={item.id}
           type="button"
