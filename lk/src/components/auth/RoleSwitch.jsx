@@ -1,4 +1,5 @@
 import { isB2B } from '../../config/edition';
+import { isCorpHost } from '../../config/host';
 
 // ─────────────────────────────────────────────────────────────────────
 // Переключатель входа: компания / сотрудник / частный клиент.
@@ -25,18 +26,24 @@ const ITEMS = [
   { id: ROLES.person, label: 'Частный клиент' },
 ];
 
+function loginItems() {
+  if (isCorpHost()) return ITEMS.filter((item) => item.id !== ROLES.person);
+  return ITEMS;
+}
+
 const STORAGE_KEY = 'lk-login-role';
 
 /** Роль из адреса, из прошлого визита или по умолчанию. */
 export function resolveInitialRole(searchParams) {
   if (!isB2B) return ROLES.person;
 
+  const items = loginItems();
   const fromUrl = searchParams?.get('role');
-  if (fromUrl && ITEMS.some((i) => i.id === fromUrl)) return fromUrl;
+  if (fromUrl && items.some((i) => i.id === fromUrl)) return fromUrl;
 
-    try {
+  try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && ITEMS.some((i) => i.id === saved)) return saved;
+    if (saved && items.some((i) => i.id === saved)) return saved;
   } catch {
     // Приватный режим Safari запрещает доступ к localStorage —
     // переключатель должен работать и без памяти.
@@ -62,7 +69,7 @@ export default function RoleSwitch({ value, onChange }) {
 
   return (
     <div className="auth__roles" role="tablist" aria-label="Кто вы">
-      {ITEMS.map((item) => (
+      {loginItems().map((item) => (
         <button
           key={item.id}
           type="button"

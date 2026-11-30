@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight, Sparkles, MailCheck } from 'lucide-react';
 import { login, register, resendVerification } from '../api/auth.service';
 import { isB2B } from '../config/edition';
+import { isCorpHost } from '../config/host';
 import { setCabinetMode } from '../config/cabinetMode';
 import RoleSwitch, { ROLES, resolveInitialRole, rememberRole } from '../components/auth/RoleSwitch';
 import CompanyLoginForm from '../components/auth/CompanyLoginForm';
@@ -151,6 +152,10 @@ export default function Auth() {
 
     try {
       if (isRegister) {
+        if (isCorpHost()) {
+          setStatus('idle');
+          return;
+        }
         const refCode = getStoredReferralCode();
 
         await register({ name, email, password, referral_code: refCode || undefined });
@@ -273,7 +278,7 @@ export default function Auth() {
           {/* Вкладка «Регистрация» есть только у частного клиента:
               сотруднику аккаунт создаёт компания, юрлицо заводит
               менеджер сервиса. */}
-          {role === ROLES.person && (
+          {role === ROLES.person && !isCorpHost() && (
           <div className="auth__tabs">
             <button
               type="button"
