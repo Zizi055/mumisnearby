@@ -12,7 +12,7 @@ export default function Home() {
     <div className="wrapper">
       <header className="header">
         <div className="container header__container">
-          <a href="index.html" className="header__brand">Родные голоса</a>
+          <a href="index.html" className="header__brand">Родной голос</a>
 
           <nav className="header__nav" aria-label="Основная навигация">
             <a href="index.html" className="header__link is-active">Главная</a>
@@ -584,7 +584,7 @@ export default function Home() {
           <div className="voices-echo__inner">
             <div className="voices-echo__content">
               <h2 className="display-2 voices-echo__title">
-                «Родные голоса» — для тех, кто верит, что любовь можно записать.
+                «Родной голос» — для тех, кто верит, что любовь можно записать.
                 И проиграть снова.
               </h2>
 
@@ -806,7 +806,7 @@ export default function Home() {
               <div className="pricing-card__footer">
                 <div className="pricing-card__price-block">
                   <p className="pricing-card__price-label">Подписка</p>
-                  <p className="pricing-card__price">14 400 ₽ / год</p>
+                  <p className="pricing-card__price">24 000 ₽ / год</p>
                 </div>
 
                 <button
@@ -881,7 +881,7 @@ export default function Home() {
               <div className="pricing-card__footer">
                 <div className="pricing-card__price-block">
                   <p className="pricing-card__price-label">Подписка</p>
-                  <p className="pricing-card__price">24 400 ₽ / год</p>
+                  <p className="pricing-card__price">31 200 ₽ / год</p>
                 </div>
 
                 <button
@@ -1062,7 +1062,7 @@ export default function Home() {
                 </p>
 
                 <p>
-                  <strong>«Родные голоса» — </strong>это технология, которую мы наполнили смыслом. Это цифровой слепок вашего уникального голоса, который становится мостом между вами и вашим ребёнком.
+                  <strong>«Родной голос» — </strong>это технология, которую мы наполнили смыслом. Это цифровой слепок вашего уникального голоса, который становится мостом между вами и вашим ребёнком.
                 </p>
 
                 <p className="about__note">
@@ -1428,7 +1428,7 @@ export default function Home() {
           <div className="footer__container">
             <div className="footer__top">
               <div className="footer__brand">
-                <h2 className="footer__title">Родные голоса</h2>
+                <h2 className="footer__title">Родной голос</h2>
                 <p className="footer__subtitle">
                   Для тех, кто верит, что любовь можно записать.
                   <br />
