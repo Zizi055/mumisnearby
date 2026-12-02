@@ -93,8 +93,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  /* Карточки по высоте контента — без пустой полосы над ценой. */
-  align-items: start;
+  align-items: stretch;
 }
 
 /* ========================================
@@ -288,10 +287,15 @@
   .pricing-card__limits {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 12px;
+    column-gap: 14px;
   }
 
-  .pricing-card__limit:nth-last-child(2) {
+  .pricing-card__limit:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .pricing-card__limit:last-child,
+  .pricing-card__limit:nth-last-child(2):nth-child(odd) {
     border-bottom: none;
   }
 }
@@ -387,7 +391,7 @@
 ======================================== */
 
 .pricing-card__footer {
-  margin-top: 0;
+  margin-top: auto;
   padding-top: 14px;
   display: flex;
   flex-direction: column;
