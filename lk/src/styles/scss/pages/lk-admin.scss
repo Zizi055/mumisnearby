@@ -1084,8 +1084,8 @@
 }
 
 .lk-admin-table--promos .lk-admin-table__row {
-  grid-template-columns: minmax(160px, 1.4fr) minmax(110px, 0.8fr) minmax(120px, 1fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) minmax(140px, 1fr);
-  min-width: 820px;
+  grid-template-columns: minmax(180px, 1.6fr) minmax(110px, 0.8fr) minmax(80px, 0.6fr) minmax(110px, 0.8fr) minmax(120px, 0.8fr);
+  min-width: 680px;
 }
 
 .lk-admin-table--promos .lk-admin-table__name {

@@ -42,7 +42,7 @@ export async function getPayments() {
 // подпиской, а не через оплату (критичный пункт №4 security-ревью).
 // Страхуемся здесь, чтобы не улететь в 400 из-за случайного значения
 // из URL или состояния переключателя.
-export async function createPayment({ planId, billingPeriod }) {
+export async function createPayment({ planId, billingPeriod, code }) {
   const period = billingPeriod === 'month' ? 'month' : 'year';
 
   if (billingPeriod && billingPeriod !== period) {
@@ -51,8 +51,13 @@ export async function createPayment({ planId, billingPeriod }) {
     );
   }
 
-  return api.post('/api/payments/create', {
+  const body = {
     plan_id: planId,
     billing_period: period,
-  });
+  };
+
+  const promo = typeof code === 'string' ? code.trim() : '';
+  if (promo) body.code = promo;
+
+  return api.post('/api/payments/create', body);
 }

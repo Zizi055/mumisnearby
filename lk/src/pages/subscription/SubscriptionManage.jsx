@@ -510,7 +510,7 @@ export default function SubscriptionManage() {
           </span>
           <span className="lk-subscription-help__text">
             <strong>Промокод</strong>
-            <span>Включить тариф без оплаты</span>
+            <span>Скидка на одну оплату</span>
           </span>
           <ChevronRight size={15} />
         </button>

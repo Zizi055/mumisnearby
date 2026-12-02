@@ -1,38 +1,19 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, Loader2, Ticket } from 'lucide-react';
 import { createPromoCode, listPromoCodes } from '../../api/admin.service';
-import { PLAN_ID_MAP } from '../../data/planIdMap';
-import { tariffs } from '../../data/tariffs.data';
 
-// Выпуск и список промокодов — /admin/promo-codes.
-//
-// Два разных срока, их легко перепутать:
-//   expires_at — до какого календарного дня действует подписка,
-//                которую получит человек. Конец этого дня по Москве.
-//   valid_days — сколько суток с выпуска код ещё можно ввести.
-//                После этого код сгорает, даже если дата подписки
-//                ещё впереди.
+// Выпуск и список скидочных промокодов — /admin/promo-codes.
+// Код даёт процент на одну оплату любого тарифа. Подписку он не включает.
+// valid_days — сколько суток с выпуска код можно ввести.
+// max_activations — сколько раз его можно применить суммарно.
 
 const PAGE_SIZE = 20;
 
-const GRANTABLE = tariffs
-  .filter((t) => PLAN_ID_MAP[t.id])
-  .map((t) => ({ id: PLAN_ID_MAP[t.id], name: t.name }));
-
-function todayStamp() {
-  const date = new Date();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function defaultExpiryDate() {
-  const date = new Date();
-  date.setFullYear(date.getFullYear() + 1);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
+const STATUS_LABEL = {
+  active: 'Действует',
+  exhausted: 'Исчерпан',
+  expired: 'Истёк',
+};
 
 function formatDay(value) {
   if (!value) return '—';
@@ -43,14 +24,14 @@ function formatDay(value) {
 
 const FILTERS = [
   { id: 'all', label: 'Все' },
-  { id: 'not_activated', label: 'Свободные' },
-  { id: 'activated', label: 'Активированные' },
+  { id: 'not_activated', label: 'Ещё не применяли' },
+  { id: 'activated', label: 'Уже применяли' },
 ];
 
 export default function AdminPromos() {
-  const [planId, setPlanId] = useState(String(GRANTABLE[0]?.id ?? ''));
-  const [expiresOn, setExpiresOn] = useState(defaultExpiryDate);
-  const [validDays, setValidDays] = useState('30');
+  const [discountPercent, setDiscountPercent] = useState('20');
+  const [validDays, setValidDays] = useState('14');
+  const [maxActivations, setMaxActivations] = useState('1000');
 
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -116,35 +97,42 @@ export default function AdminPromos() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const percent = Number(discountPercent);
     const days = Number(validDays);
+    const limit = Number(maxActivations);
+
+    if (!Number.isInteger(percent) || percent < 1 || percent > 100) {
+      setError('Скидка — целое число процентов от 1 до 100.');
+      setStatus('error');
+      return;
+    }
+
     if (!Number.isInteger(days) || days < 1 || days > 3650) {
-      setError('Срок активации — целое число дней от 1 до 3650.');
+      setError('Срок действия — целое число дней от 1 до 3650.');
       setStatus('error');
       return;
     }
 
-    if (!expiresOn || expiresOn < todayStamp()) {
-      setError('Дата окончания подписки не может быть раньше сегодня.');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1000000) {
+      setError('Число применений — целое число от 1 до 1 000 000.');
       setStatus('error');
       return;
     }
-
-    const plan = GRANTABLE.find((p) => String(p.id) === String(planId));
 
     setStatus('loading');
     setError('');
 
     try {
       const created = await createPromoCode({
-        planId,
-        expiresAt: expiresOn,
+        discountPercent: percent,
         validDays: days,
+        maxActivations: limit,
       });
       setIssued({
         code: created?.code ?? '',
-        planName: created?.conditions?.plan_name || plan?.name || `тариф #${planId}`,
-        until: formatDay(created?.conditions?.expires_at || expiresOn),
-        activateUntil: formatDay(created?.conditions?.valid_until),
+        percent: created?.conditions?.discount_percent ?? percent,
+        until: formatDay(created?.conditions?.valid_until),
+        limit: created?.conditions?.max_activations ?? limit,
       });
       setStatus('success');
       setFilter('all');
@@ -169,35 +157,25 @@ export default function AdminPromos() {
         <h2 className="lk-admin-detail__title">Выпустить промокод</h2>
 
         <p className="lk-admin-detail__hint">
-          Код одноразовый. Человек вводит его в кабинете после регистрации,
-          и подписка включается без оплаты.
+          Код даёт скидку в процентах на одну оплату любого тарифа.
+          Подписка включается только после успешного платежа.
         </p>
 
         <form className="lk-admin-form" onSubmit={handleSubmit}>
           <label className="lk-admin-login__field">
-            <span>Тариф</span>
-            <select value={planId} onChange={(e) => setPlanId(e.target.value)}>
-              {GRANTABLE.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} (ID {p.id})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="lk-admin-login__field">
-            <span>Подписка действует до</span>
+            <span>Скидка, %</span>
             <input
-              type="date"
-              value={expiresOn}
-              min={todayStamp()}
+              type="number"
+              min="1"
+              max="100"
               required
-              onChange={(e) => setExpiresOn(e.target.value)}
+              value={discountPercent}
+              onChange={(e) => setDiscountPercent(e.target.value)}
             />
           </label>
 
           <label className="lk-admin-login__field">
-            <span>Дней на активацию</span>
+            <span>Дней действует</span>
             <input
               type="number"
               min="1"
@@ -208,10 +186,22 @@ export default function AdminPromos() {
             />
           </label>
 
+          <label className="lk-admin-login__field">
+            <span>Сколько раз можно применить</span>
+            <input
+              type="number"
+              min="1"
+              max="1000000"
+              required
+              value={maxActivations}
+              onChange={(e) => setMaxActivations(e.target.value)}
+            />
+          </label>
+
           <p className="lk-admin-detail__hint lk-admin-form__full">
-            «Подписка действует до» — до какого дня человек будет на тарифе.
-            «Дней на активацию» — сколько суток с этой минуты код можно ввести.
-            Это не длина подписки.
+            Для кода, который увидят многие, поставьте большой лимит.
+            Один человек может применить публичный код к нескольким своим оплатам,
+            пока общий лимит не кончится. Счётчик растёт только после успешной оплаты.
           </p>
 
           {status === 'error' && (
@@ -220,8 +210,8 @@ export default function AdminPromos() {
 
           {status === 'success' && issued?.code && (
             <div className="lk-admin-login__success lk-admin-form__full">
-              Код <strong>{issued.code}</strong> — «{issued.planName}» до {issued.until}.
-              Ввести можно до {issued.activateUntil}.
+              Код <strong>{issued.code}</strong> — скидка {issued.percent}% до {issued.until}.
+              Применить можно {issued.limit} раз.
               <button
                 type="button"
                 className="lk-admin-table__action"
@@ -249,6 +239,12 @@ export default function AdminPromos() {
           {listState === 'ready' ? ` (${list.total})` : ''}
         </h2>
 
+        {listState === 'ready' && (
+          <p className="lk-admin-detail__hint">
+            Успешных применений по всем кодам: {list.activatedCount}.
+          </p>
+        )}
+
         <div className="lk-admin-list__filters">
           {FILTERS.map((item) => (
             <button
@@ -258,7 +254,6 @@ export default function AdminPromos() {
               onClick={() => changeFilter(item.id)}
             >
               {item.label}
-              {item.id === 'activated' && listState === 'ready' ? ` (${list.activatedCount})` : ''}
             </button>
           ))}
         </div>
@@ -282,14 +277,15 @@ export default function AdminPromos() {
             <div className="lk-admin-table__row lk-admin-table__row--head">
               <span>Код</span>
               <span>Статус</span>
-              <span>Тариф</span>
-              <span>Подписка до</span>
+              <span>Скидка</span>
               <span>Ввести до</span>
-              <span>Кто активировал</span>
+              <span>Применений</span>
             </div>
 
             {list.items.map((item) => {
-              const used = item.status === 'activated';
+              const conditions = item.conditions ?? {};
+              const used = conditions.activated_count ?? 0;
+              const limit = conditions.max_activations;
               return (
                 <div className="lk-admin-table__row" key={item.id}>
                   <span className="lk-admin-table__name">
@@ -303,15 +299,10 @@ export default function AdminPromos() {
                       {copiedId === item.id ? 'Ок' : 'Копировать'}
                     </button>
                   </span>
-                  <span>{used ? 'Активирован' : 'Свободен'}</span>
-                  <span>{item.conditions?.plan_name || '—'}</span>
-                  <span>{formatDay(item.conditions?.expires_at)}</span>
-                  <span>{formatDay(item.conditions?.valid_until)}</span>
-                  <span>
-                    {used
-                      ? `#${item.redeemed_by_user_id ?? '—'}, ${formatDay(item.redeemed_at)}`
-                      : '—'}
-                  </span>
+                  <span>{STATUS_LABEL[item.status] || item.status || '—'}</span>
+                  <span>{conditions.discount_percent != null ? `${conditions.discount_percent}%` : '—'}</span>
+                  <span>{formatDay(conditions.valid_until)}</span>
+                  <span>{limit != null ? `${used} из ${limit}` : used}</span>
                 </div>
               );
             })}

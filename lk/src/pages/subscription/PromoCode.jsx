@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Ticket } from 'lucide-react';
 import LkButton from '../../components/ui/LkButton';
 import LkInput from '../../components/ui/LkInput';
-import { activatePromoCode } from '../../api/promo.service';
+import { lookupPromoCode } from '../../api/promo.service';
 import { isStaffCabinet } from '../../config/cabinetMode';
+
+export const PROMO_STORAGE_KEY = 'lk-promo-code';
 
 // Вход по ссылке вида #/promo?code=XXXX. Без сессии уводим на вход
 // и возвращаем сюда. Сотруднику компании промокод не нужен: тариф
-// назначает кабинет юрлица.
+// оплачивает компания.
 export function PromoEntry() {
   const [params] = useSearchParams();
   const code = params.get('code');
@@ -35,6 +37,7 @@ function formatDay(value) {
 }
 
 export default function PromoCode() {
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [code, setCode] = useState(params.get('code') ?? '');
   const [status, setStatus] = useState('idle');
@@ -54,17 +57,20 @@ export default function PromoCode() {
     setError('');
 
     try {
-      const data = await activatePromoCode(clean);
+      const data = await lookupPromoCode(clean);
       setResult(data);
+      if (data?.code) {
+        sessionStorage.setItem(PROMO_STORAGE_KEY, data.code);
+      }
       setStatus('success');
     } catch (err) {
-      setError(err.message || 'Не удалось активировать промокод');
+      setResult(null);
+      setError(err.message || 'Не удалось проверить промокод');
       setStatus('error');
     }
   };
 
-  const until = formatDay(result?.conditions?.expires_at);
-  const planName = result?.conditions?.plan_name;
+  const until = formatDay(result?.valid_until);
 
   return (
     <section className="lk-bonus">
@@ -72,7 +78,7 @@ export default function PromoCode() {
         <div>
           <h2 className="lk-title">Промокод</h2>
           <p className="lk-text">
-            Код включает тариф без оплаты. Его можно ввести один раз, после регистрации.
+            Код даёт скидку на одну оплату любого тарифа. Подписка включается после платежа.
           </p>
         </div>
       </div>
@@ -84,18 +90,22 @@ export default function PromoCode() {
           value={code}
           autoComplete="off"
           placeholder="Вставьте код"
-          disabled={status === 'loading' || status === 'success'}
+          disabled={status === 'loading'}
           error={status === 'error' ? error : ''}
           onChange={(e) => {
             setCode(e.target.value);
-            if (status === 'error') setStatus('idle');
+            if (status !== 'idle') {
+              setStatus('idle');
+              setResult(null);
+            }
           }}
         />
 
-        {status === 'success' && (
+        {status === 'success' && result && (
           <p className="lk-promo-form__ok">
-            Код принят. Тариф «{planName || 'подписка'}»
-            {until ? ` действует до ${until}` : ''}.
+            Скидка {result.discount_percent}% на одну оплату
+            {until ? `, ввести можно до ${until}` : ''}.
+            {result.activations_left != null ? ` Осталось применений: ${result.activations_left}.` : ''}
           </p>
         )}
 
@@ -103,11 +113,20 @@ export default function PromoCode() {
           type="submit"
           variant="primary"
           loading={status === 'loading'}
-          disabled={status === 'success'}
         >
           <Ticket size={16} />
-          {status === 'success' ? 'Активирован' : 'Активировать'}
+          Проверить
         </LkButton>
+
+        {status === 'success' && (
+          <LkButton
+            type="button"
+            variant="secondary"
+            onClick={() => navigate('/subscription/tariff')}
+          >
+            Перейти к тарифам
+          </LkButton>
+        )}
       </form>
     </section>
   );

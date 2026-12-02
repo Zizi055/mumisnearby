@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, AlertCircle, ShieldCheck, ArrowRight } from 'lucide-react';
 import LkButton from '../../components/ui/LkButton';
 import { createPayment } from '../../api/payments.service';
+import { lookupPromoCode, normalizePromoCode, priceAfterDiscount } from '../../api/promo.service';
+import { PROMO_STORAGE_KEY } from './PromoCode';
 import { getBackendPlanId, getTariffSlug } from '../../data/planIdMap';
 import { useSubscription } from '../../hooks/useSubscription';
 import { useTariffPricing } from '../../hooks/useTariffPricing';
@@ -65,6 +67,13 @@ export default function Checkout() {
 
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
+  const [promoCode, setPromoCode] = useState(
+    () => params.get('code') || sessionStorage.getItem(PROMO_STORAGE_KEY) || '',
+  );
+  const [promo, setPromo] = useState(null);
+  const [promoState, setPromoState] = useState('idle');
+  const [promoError, setPromoError] = useState('');
+  const promoTried = useRef(false);
 
   const planId = params.get('plan');
   const requestedPeriod = params.get('period') || 'year';
@@ -91,7 +100,46 @@ export default function Checkout() {
   const selectedPeriod = plan?.isYearOnly ? (isB2B ? '12' : 'year') : requestedPeriod;
   const apiPeriod = paymentPeriod(selectedPeriod);
   const price = getPlanPrice(plan, selectedPeriod);
+  const appliedPromo = promo && normalizePromoCode(promoCode) === normalizePromoCode(promo.code)
+    ? promo
+    : null;
+  const payable = appliedPromo ? priceAfterDiscount(price, appliedPromo.discount_percent) : price;
   const changeType = getChangeType(plan, currentPlan);
+
+  const applyPromo = async (raw = promoCode) => {
+    const clean = String(raw ?? '').trim();
+    if (!clean) {
+      setPromo(null);
+      setPromoError('Введите промокод.');
+      setPromoState('error');
+      return;
+    }
+
+    setPromoState('loading');
+    setPromoError('');
+
+    try {
+      const data = await lookupPromoCode(clean);
+      setPromo(data);
+      if (data?.code) {
+        setPromoCode(data.code);
+        sessionStorage.setItem(PROMO_STORAGE_KEY, data.code);
+      }
+      setPromoState('ready');
+    } catch (err) {
+      setPromo(null);
+      setPromoError(err.message || 'Промокод не применён');
+      setPromoState('error');
+    }
+  };
+
+  useEffect(() => {
+    if (promoTried.current || !promoCode.trim() || !price || !apiPeriod) return;
+    promoTried.current = true;
+    applyPromo(promoCode);
+    // Код из адреса или прошлой проверки подставляем один раз, когда цена уже известна.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [price, apiPeriod]);
 
   const isLoading = status === 'loading';
   const isError = status === 'error';
@@ -114,6 +162,7 @@ export default function Checkout() {
       const response = await createPayment({
         planId: backendPlanId,
         billingPeriod: apiPeriod,
+        code: appliedPromo ? promoCode : undefined,
       });
 
       if (!response?.confirmation_url) {
@@ -227,11 +276,54 @@ export default function Checkout() {
               </div>
             )}
 
+            <form
+              className="lk-summary__promo"
+              onSubmit={(event) => {
+                event.preventDefault();
+                applyPromo();
+              }}
+            >
+              <label className="lk-summary__promo-field">
+                <span>Промокод</span>
+                <input
+                  value={promoCode}
+                  autoComplete="off"
+                  placeholder="Код скидки"
+                  disabled={promoState === 'loading' || isLoading}
+                  onChange={(event) => {
+                    setPromoCode(event.target.value);
+                    if (promoState !== 'idle') setPromoState('idle');
+                  }}
+                />
+              </label>
+              <button type="submit" disabled={promoState === 'loading' || isLoading || !apiPeriod}>
+                {promoState === 'loading' ? 'Проверяем…' : 'Применить'}
+              </button>
+            </form>
+
+            {promoState === 'error' && promoError && (
+              <div className="lk-summary__error">{promoError}</div>
+            )}
+
+            {appliedPromo && (
+              <div className="lk-summary__hint">
+                Скидка {appliedPromo.discount_percent}% на эту оплату.
+                Спишется после успешного платежа.
+              </div>
+            )}
+
             <div className="lk-summary__divider" />
+
+            {appliedPromo && (
+              <div className="lk-summary__row">
+                <span>Без скидки</span>
+                <strong>{formatPrice(price)}</strong>
+              </div>
+            )}
 
             <div className="lk-summary__total">
               <span>К оплате</span>
-              <strong>{formatPrice(price)}</strong>
+              <strong>{formatPrice(payable)}</strong>
             </div>
 
             {isError && (

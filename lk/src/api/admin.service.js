@@ -132,15 +132,13 @@ export async function getAdminUser(id) {
 }
 
 // ─── Промокоды ───────────────────────────────────────────────────────────────
-// POST /admin/promo-codes — выпустить одноразовый код.
-// GET  /admin/promo-codes — список с фильтром activated и счётчиком.
+// Скидка в процентах на одну оплату. Подписку код не выдаёт.
+// valid_days — сколько суток с выпуска код можно применить.
+// max_activations — общий лимит применений, не личный.
+// Счётчик растёт только после успешной оплаты.
 //
-// expires_at — календарная дата, до конца которой действует ВЫДАННАЯ
-// подписка (по Москве). valid_days — сколько суток с момента выпуска
-// код ещё можно активировать. Это разные сроки.
-//
-// Выпуск требует get_current_super_admin. Обычный админский токен
-// получит 401 — не разлогиниваем из-за этого, на экране будет подсказка.
+// Выпуск требует супер-админа. Обычный админский токен получит 401 —
+// не разлогиниваем из-за этого, на экране будет подсказка.
 const PROMO_AUTH = { soft401: true };
 
 export async function listPromoCodes({ activated = null, skip = 0, limit = 20 } = {}) {
@@ -161,10 +159,10 @@ export async function listPromoCodes({ activated = null, skip = 0, limit = 20 } 
   };
 }
 
-export async function createPromoCode({ planId, expiresAt, validDays }) {
+export async function createPromoCode({ discountPercent, validDays, maxActivations }) {
   return adminApi.post('/admin/promo-codes', {
-    plan_id: Number(planId),
-    expires_at: expiresAt,
+    discount_percent: Number(discountPercent),
     valid_days: Number(validDays),
+    max_activations: Number(maxActivations),
   }, PROMO_AUTH);
 }
