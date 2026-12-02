@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { startAmbient } from '../utils/ambient';
 
 const PALETTE = [
   { r: 141, g: 184, b: 156 }, // sage green
@@ -180,6 +181,8 @@ function drawStrand(ctx, s, si, CW, CH, t) {
 
 export default function AuthDNA() {
   const canvasRef = useRef(null);
+
+  useEffect(() => startAmbient(), []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
