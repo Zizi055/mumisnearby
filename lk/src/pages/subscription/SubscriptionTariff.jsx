@@ -163,21 +163,20 @@ function getTariffPrice(tariff, billingPeriod) {
 }
 
 function getTariffPeriodLabel(tariff, billingPeriod) {
-  if (!isB2B) {
-    return getEffectivePeriod(tariff, billingPeriod) === 'year' ? 'год' : 'мес';
+  if (tariff.isYearOnly && billingPeriod !== '12' && billingPeriod !== 'year') {
+    return isB2B ? 'только на 12 месяцев' : 'только на год';
   }
 
-  if (tariff.isYearOnly && billingPeriod !== '12') return 'только на 12 месяцев';
   if (billingPeriod === '3') return '3 месяца';
-  if (billingPeriod === '1') return 'месяц';
-  return '12 месяцев';
+  if (billingPeriod === '1' || billingPeriod === 'month') return 'месяц';
+  return isB2B ? '12 месяцев' : 'год';
 }
 
 /* ================= COMPONENT ================= */
 
 export default function SubscriptionTariff() {
   const navigate = useNavigate();
-  const [billingPeriod, setBillingPeriod] = useState(isB2B ? '12' : 'year');
+  const [billingPeriod, setBillingPeriod] = useState(isB2B ? '1' : 'month');
 
   // Реальный тариф пользователя — из /subscription/status, а не заглушка.
   const { planId, plan: apiPlan, expiresAt } = useSubscription();
@@ -237,10 +236,10 @@ export default function SubscriptionTariff() {
             <>
               <button
                 type="button"
-                className={billingPeriod === '12' ? 'is-active' : ''}
-                onClick={() => setBillingPeriod('12')}
+                className={billingPeriod === '1' ? 'is-active' : ''}
+                onClick={() => setBillingPeriod('1')}
               >
-                12 месяцев
+                1 месяц
               </button>
               <button
                 type="button"
@@ -251,10 +250,10 @@ export default function SubscriptionTariff() {
               </button>
               <button
                 type="button"
-                className={billingPeriod === '1' ? 'is-active' : ''}
-                onClick={() => setBillingPeriod('1')}
+                className={billingPeriod === '12' ? 'is-active' : ''}
+                onClick={() => setBillingPeriod('12')}
               >
-                1 месяц
+                12 месяцев
               </button>
             </>
           ) : (
@@ -268,11 +267,17 @@ export default function SubscriptionTariff() {
               </button>
               <button
                 type="button"
+                className={billingPeriod === '3' ? 'is-active' : ''}
+                onClick={() => setBillingPeriod('3')}
+              >
+                3 месяца
+              </button>
+              <button
+                type="button"
                 className={billingPeriod === 'year' ? 'is-active' : ''}
                 onClick={() => setBillingPeriod('year')}
               >
                 Год
-                <span className="lk-billing__discount">-20%</span>
               </button>
             </>
           )}

@@ -38,7 +38,9 @@ function paymentPeriod(period) {
 
 function periodTitle(period, plan) {
   if (!isB2B) {
-    return plan?.isYearOnly || period === 'year' ? '1 год' : '1 месяц';
+    if (plan?.isYearOnly || period === 'year' || period === '12') return '1 год';
+    if (period === '3') return '3 месяца';
+    return '1 месяц';
   }
 
   if (plan?.isYearOnly || period === '12' || period === 'year') return '12 месяцев';
@@ -76,7 +78,7 @@ export default function Checkout() {
   const promoTried = useRef(false);
 
   const planId = params.get('plan');
-  const requestedPeriod = params.get('period') || 'year';
+  const requestedPeriod = params.get('period') || 'month';
 
   const { planId: currentPlanId } = useSubscription();
 

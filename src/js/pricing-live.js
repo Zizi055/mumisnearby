@@ -79,12 +79,10 @@ function applyPlan(card, plan) {
 
     const priceEl = priceBlock.querySelector('.pricing-card__price');
     const activeBtn = document.querySelector('.pricing__billing-btn.is-active');
-    const period = activeBtn?.dataset.billing === 'month' ? 'month' : 'year';
+    const period = activeBtn?.dataset.billing || 'month';
+    const priceKey = { month: 'priceMonth', '3': 'priceQuarter', year: 'priceYear' }[period] || 'priceMonth';
 
-    const shown =
-      period === 'month' && priceBlock.dataset.priceMonth
-        ? priceBlock.dataset.priceMonth
-        : priceBlock.dataset.priceYear;
+    const shown = priceBlock.dataset[priceKey] || priceBlock.dataset.priceMonth;
 
     if (priceEl && shown) priceEl.textContent = shown;
   }

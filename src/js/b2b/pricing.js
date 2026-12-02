@@ -47,5 +47,5 @@ export function initPricing() {
     button.addEventListener('click', () => apply(button.dataset.period));
   });
 
-  apply('12');
+  apply('1');
 }

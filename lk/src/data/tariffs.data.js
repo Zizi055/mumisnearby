@@ -14,7 +14,8 @@ export const b2cTariffs = [
     id: 'fairy',
     name: 'Сказочник',
 
-    priceYear: 16800,
+    priceYear: 24000,
+    priceQuarter: 6000,
     priceMonth: 2400,
 
     level: 1,
@@ -36,8 +37,9 @@ export const b2cTariffs = [
     name: 'Хранитель',
     badge: 'Самый выгодный',
 
-    priceYear: 24400,
-    priceMonth: 8400,
+    priceYear: 31200,
+    priceQuarter: 7800,
+    priceMonth: 3900,
 
     level: 2,
     description: 'Полноценное присутствие...',

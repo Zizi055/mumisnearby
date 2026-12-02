@@ -929,10 +929,13 @@ function openLK() {
       </div>
 
       <div class="pricing__billing" data-billing-toggle>
-        <button type="button" class="pricing__billing-btn" data-billing="month">
+        <button type="button" class="pricing__billing-btn is-active" data-billing="month">
           Месяц
         </button>
-        <button type="button" class="pricing__billing-btn is-active" data-billing="year">
+        <button type="button" class="pricing__billing-btn" data-billing="3">
+          3 месяца
+        </button>
+        <button type="button" class="pricing__billing-btn" data-billing="year">
           Год
         </button>
       </div>
@@ -994,10 +997,11 @@ function openLK() {
             class="pricing-card__price-block"
             data-plan-price
             data-price-month="2 400 ₽ / мес"
+            data-price-quarter="6 000 ₽ / 3 мес"
             data-price-year="24 000 ₽ / год"
           >
             <p class="pricing-card__price-label">Подписка</p>
-            <p class="pricing-card__price">24 000 ₽ / год</p>
+            <p class="pricing-card__price">2 400 ₽ / мес</p>
           </div>
           <button
             type="button"
@@ -1068,10 +1072,11 @@ function openLK() {
             class="pricing-card__price-block"
             data-plan-price
             data-price-month="3 900 ₽ / мес"
+            data-price-quarter="7 800 ₽ / 3 мес"
             data-price-year="31 200 ₽ / год"
           >
             <p class="pricing-card__price-label">Подписка</p>
-            <p class="pricing-card__price">31 200 ₽ / год</p>
+            <p class="pricing-card__price">3 900 ₽ / мес</p>
           </div>
           <button
             type="button"
@@ -1693,9 +1698,10 @@ function openLK() {
 </footer>
     </div>
     <script>
-      // «Волшебник» и «Конструктор» — всегда только годовая оплата.
-  // «Сказочник» и «Хранитель» переключаются тумблером Месяц/Год выше.
-  var pricingBillingPeriod = 'year';
+      // «Волшебник» — всегда только годовая оплата.
+  // «Сказочник» и «Хранитель» переключаются: месяц, 3 месяца, год.
+  // Сначала показываем месяц.
+  var pricingBillingPeriod = 'month';
 
   function goToCheckout(planId) {
     var yearOnlyPlans = ['wizard', 'builder'];
@@ -1715,15 +1721,15 @@ function openLK() {
     }
   }
 
-  // Тумблер Месяц/Год над карточками тарифов — меняет цену только у карточек
-  // с data-plan-price (Сказочник, Хранитель). У «Волшебника»/«Конструктора»
-  // таких атрибутов нет — их цена не трогается.
+  // Тумблер над карточками тарифов. У «Волшебника» нет data-plan-price —
+  // его цена не трогается, он только годовой.
   document.addEventListener('DOMContentLoaded', function () {
     var toggle = document.querySelector('[data-billing-toggle]');
     if (!toggle) return;
 
     var buttons = toggle.querySelectorAll('.pricing__billing-btn');
     var priceBlocks = document.querySelectorAll('[data-plan-price]');
+    var priceKey = { month: 'priceMonth', '3': 'priceQuarter', year: 'priceYear' };
 
     function applyBilling(period) {
       pricingBillingPeriod = period;
@@ -1734,7 +1740,7 @@ function openLK() {
 
       priceBlocks.forEach(function (block) {
         var priceEl = block.querySelector('.pricing-card__price');
-        var value = period === 'month' ? block.dataset.priceMonth : block.dataset.priceYear;
+        var value = block.dataset[priceKey[period]] || block.dataset.priceMonth;
         if (priceEl && value) priceEl.textContent = value;
       });
     }
