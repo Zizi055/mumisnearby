@@ -13,7 +13,7 @@ import SubscriptionManage from './pages/subscription/SubscriptionManage';
 import SubscriptionBonus from './pages/subscription/SubscriptionBonus';
 import Checkout from './pages/subscription/Checkout';
 import SubscriptionSuccess from './pages/subscription/SubscriptionSuccess';
-import Constructor from './pages/subscription/Constructor';
+// import Constructor from './pages/subscription/Constructor';
 
 import Voice from './pages/Voice';
 import VoiceMy from './pages/voice/VoiceMy';
@@ -161,7 +161,9 @@ function App() {
             <Route path="promo" element={<PromoCode />} />
             <Route path="checkout" element={<Checkout />} />
             <Route path="checkout/success" element={<SubscriptionSuccess />} />
+            {/* Конструктор пока скрыт.
             <Route path="constructor" element={<Constructor />} />
+            */}
           </Route>
         )}
 

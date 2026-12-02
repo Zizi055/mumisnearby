@@ -397,7 +397,7 @@
 /* таблица */
 .lk-compare-row {
   display: grid;
-  grid-template-columns: 220px repeat(4, 1fr);
+  grid-template-columns: 220px repeat(3, 1fr);
   min-width: 900px;
 
   border-top: 1px solid $lk-line-soft;
@@ -643,7 +643,7 @@
 
   .lk-compare-row {
     min-width: 0;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px 4px;
     padding: 10px 12px;
   }

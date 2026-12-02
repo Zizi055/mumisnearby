@@ -469,7 +469,7 @@ export default function Dashboard() {
           <div className="lk-dashboard-hero__image">
             <img
               src={activeTrack?.image || `${import.meta.env.BASE_URL}img/owl.png`}
-              alt={activeTrack?.title || 'Родные голоса'}
+              alt={activeTrack?.title || 'Родной голос'}
             />
           </div>
         </article>

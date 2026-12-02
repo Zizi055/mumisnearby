@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { PRODUCT_NAME } from '../config/edition';
 
 export const generateReceipt = async (payment) => {
   const doc = new jsPDF({
@@ -117,7 +118,7 @@ export const generateReceipt = async (payment) => {
   doc.setFontSize(9);
   doc.setTextColor(gray);
 
-  doc.text('Сервис: Родные голоса', 40, y);
+  doc.text(`Сервис: ${PRODUCT_NAME}`, 40, y);
   y += 14;
   doc.text('support@rodnye-golosa.ru', 40, y);
 
