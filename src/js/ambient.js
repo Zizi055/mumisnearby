@@ -1,30 +1,16 @@
-// Тихий фоновый шум: мягкий воздух, не мелодия.
+// Тихий расслабляющий фон: тёплый мажорный аккорд, без гула и шороха.
 // Браузер не даёт звук сам по себе, пока человек не нажмёт на страницу.
 // Кнопка в углу выключает фон до конца вкладки.
 
 const STORAGE_KEY = 'rg-ambient';
-const LEVEL = 0.05;
+const LEVEL = 0.07;
 
-function makeBuffer(ctx) {
-  const length = ctx.sampleRate * 2;
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  let last = 0;
-
-  for (let i = 0; i < length; i += 1) {
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.02 * white) / 1.02;
-    data[i] = last;
-  }
-
-  let peak = 0;
-  for (let i = 0; i < length; i += 1) peak = Math.max(peak, Math.abs(data[i]));
-  if (peak > 0) {
-    for (let i = 0; i < length; i += 1) data[i] = (data[i] / peak) * 0.55;
-  }
-
-  return buffer;
-}
+// До — ми — соль, середина диапазона. Низкий гул звучал жутко, его нет.
+const NOTES = [
+  { freq: 261.63, gain: 0.22 },
+  { freq: 329.63, gain: 0.16 },
+  { freq: 392.0, gain: 0.13 },
+];
 
 function ensureStyle() {
   if (document.getElementById('rg-ambient-style')) return;
@@ -62,7 +48,7 @@ export function startAmbient() {
 
   let ctx = null;
   let master = null;
-  let source = null;
+  let voices = [];
   let muted = false;
 
   try {
@@ -104,26 +90,43 @@ export function startAmbient() {
   function ensure() {
     if (ctx) return;
     ctx = new AudioCtx();
-    const buffer = makeBuffer(ctx);
-    source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
 
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
-    low.frequency.value = 480;
+    low.frequency.value = 1600;
+    low.Q.value = 0.3;
 
-    const high = ctx.createBiquadFilter();
-    high.type = 'highpass';
-    high.frequency.value = 70;
+    const breath = ctx.createGain();
+    breath.gain.value = 0.86;
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.06;
+    lfoGain.gain.value = 0.1;
+    lfo.connect(lfoGain);
+    lfoGain.connect(breath.gain);
+    lfo.start();
+    voices.push(lfo);
 
     master = ctx.createGain();
     master.gain.value = 0;
-    source.connect(low);
-    low.connect(high);
-    high.connect(master);
+    low.connect(breath);
+    breath.connect(master);
     master.connect(ctx.destination);
-    source.start();
+
+    NOTES.forEach((note) => {
+      [-4, 4].forEach((cents) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = note.freq;
+        osc.detune.value = cents;
+        gain.gain.value = note.gain / 2;
+        osc.connect(gain);
+        gain.connect(low);
+        osc.start();
+        voices.push(osc);
+      });
+    });
   }
 
   async function play() {
@@ -180,7 +183,10 @@ export function startAmbient() {
     document.removeEventListener('ended', onMedia, true);
     document.removeEventListener('visibilitychange', onVis);
     button.remove();
-    try { source?.stop(); } catch { /* уже остановлен */ }
+    voices.forEach((osc) => {
+      try { osc.stop(); } catch { /* уже остановлен */ }
+    });
+    voices = [];
     ctx?.close();
     window.__rgAmbient = null;
   }
